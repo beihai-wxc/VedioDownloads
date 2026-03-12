@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VidSaver Pro — 多平台无水印视频下载器</title>
+  <meta name="description" content="支持 Bilibili、抖音、YouTube、Instagram 无水印视频下载，预览、多清晰度选择">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 动态粒子背景 -->
+  <canvas id="particles-canvas"></canvas>
+
+  <div class="app-container">
+    <!-- 顶部导航 -->
+    <header class="header">
+      <div class="logo">
+        <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="40" height="40" rx="10" fill="url(#logo-grad)"/>
+          <path d="M15 12L28 20L15 28V12Z" fill="white"/>
+          <defs>
+            <linearGradient id="logo-grad" x1="0" y1="0" x2="40" y2="40">
+              <stop stop-color="#7C3AED"/>
+              <stop offset="1" stop-color="#2563EB"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <h1>VidSaver <span class="pro-badge">Pro</span></h1>
+      </div>
+      <p class="subtitle">Bilibili · 抖音 · YouTube · Instagram — 无水印视频下载</p>
+    </header>
+
+    <!-- URL 输入区域 -->
+    <section class="input-section glass-card" id="input-section">
+      <div class="input-wrapper">
+        <div class="platform-indicator" id="platform-indicator">
+          <span class="platform-icon" id="platform-icon">🔗</span>
+        </div>
+        <input
+          type="text"
+          id="url-input"
+          class="url-input"
+          placeholder="粘贴视频分享链接... (支持 Bilibili, 抖音, YouTube, Instagram)"
+          autocomplete="off"
+        >
+        <button class="btn-clear" id="btn-clear" title="清空链接" style="display: none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <button class="btn-paste" id="btn-paste" title="从剪贴板粘贴">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+          </svg>
+        </button>
+      </div>
+      <button class="btn-primary btn-parse" id="btn-parse">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <span>解析链接</span>
+      </button>
+    </section>
+
+    <!-- 加载状态 -->
+    <section class="loading-section glass-card" id="loading-section" style="display:none;">
+      <div class="loader-ring"></div>
+      <p class="loading-text" id="loading-text">正在解析视频信息...</p>
+    </section>
+
+    <!-- 错误提示 -->
+    <section class="error-section glass-card" id="error-section" style="display:none;">
+      <div class="error-icon">❌</div>
+      <p class="error-text" id="error-text"></p>
+      <button class="btn-secondary" id="btn-retry">重试</button>
+    </section>
+
+    <!-- Instagram Cookie 提示 -->
+    <section class="cookie-section glass-card" id="cookie-section" style="display:none;">
+      <div class="cookie-header">
+        <span style="font-size:1.5rem;">🍪</span>
+        <h3>Instagram 需要登录凭证</h3>
+      </div>
+      <p class="cookie-desc">Instagram 要求登录才能下载视频。请通过浏览器扩展导出 cookies.txt 文件并上传：</p>
+      <ol class="cookie-steps">
+        <li>安装浏览器扩展 <a href="https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc" target="_blank" style="color:var(--accent-purple);">Get cookies.txt LOCALLY</a></li>
+        <li>登录 <a href="https://www.instagram.com" target="_blank" style="color:var(--accent-purple);">Instagram</a></li>
+        <li>在 Instagram 页面点击扩展，导出 cookies.txt</li>
+        <li>上传导出的文件 ↓</li>
+      </ol>
+      <div class="cookie-upload-area">
+        <input type="file" id="cookie-file-input" accept=".txt" style="display:none;">
+        <button class="btn-primary" id="btn-upload-cookie" style="width:100%;">
+          📁 选择 cookies.txt 文件
+        </button>
+        <p class="cookie-status" id="cookie-status"></p>
+      </div>
+    </section>
+
+    <!-- 视频信息 + 预览 -->
+    <section class="video-section glass-card" id="video-section" style="display:none;">
+      <div class="video-header">
+        <div class="video-cover-wrapper">
+          <img id="video-cover" class="video-cover" src="" alt="视频封面">
+          <div class="platform-badge" id="platform-badge"></div>
+        </div>
+        <div class="video-meta">
+          <h2 class="video-title" id="video-title"></h2>
+          <div class="video-info-row">
+            <span class="video-author" id="video-author"></span>
+            <span class="video-duration" id="video-duration"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 清晰度选择 -->
+      <div class="quality-section">
+        <h3 class="section-label">选择清晰度</h3>
+        <div class="quality-grid" id="quality-grid"></div>
+      </div>
+
+      <!-- 下载路径 -->
+      <div class="path-section">
+        <h3 class="section-label">下载位置</h3>
+        <div class="path-row">
+          <div class="path-display" id="path-display">downloads/</div>
+          <button class="btn-secondary btn-path" id="btn-change-path">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+            </svg>
+            更改
+          </button>
+        </div>
+      </div>
+
+      <!-- 下载按钮 -->
+      <button class="btn-primary btn-download" id="btn-download">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>开始下载</span>
+      </button>
+    </section>
+
+    <!-- 下载进度 -->
+    <section class="progress-section glass-card" id="progress-section" style="display:none;">
+      <h3 class="progress-title" id="progress-title">下载中...</h3>
+      <div class="progress-bar-wrapper">
+        <div class="progress-bar" id="progress-bar">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+          <div class="progress-bar-glow"></div>
+        </div>
+        <span class="progress-percent" id="progress-percent">0%</span>
+      </div>
+      <div class="progress-details">
+        <span id="progress-speed"></span>
+        <span id="progress-eta"></span>
+      </div>
+    </section>
+
+    <!-- 完成状态 -->
+    <section class="done-section glass-card" id="done-section" style="display:none;">
+      <div class="done-icon-wrapper">
+        <svg class="done-icon" viewBox="0 0 60 60" fill="none">
+          <circle cx="30" cy="30" r="28" stroke="url(#done-grad)" stroke-width="3"/>
+          <path d="M18 30L26 38L42 22" stroke="url(#done-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="done-grad" x1="0" y1="0" x2="60" y2="60">
+              <stop stop-color="#10B981"/><stop offset="1" stop-color="#34D399"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h3 class="done-title">下载完成！</h3>
+      <p class="done-filename" id="done-filename"></p>
+      <div class="done-actions">
+        <button class="btn-primary" id="btn-new-download">继续下载</button>
+      </div>
+    </section>
+
+    <!-- 底部 -->
+    <footer class="footer">
+      <p>VidSaver Pro © 2026 · 仅供学习交流使用</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
